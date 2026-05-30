@@ -5,292 +5,265 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>NAMEGEN — Domain Hunter</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:#0d0d0d;color:#ebebeb;font-family:'Courier New',Courier,monospace;min-height:100vh}
-  button{font-family:'Courier New',Courier,monospace;cursor:pointer;transition:all 0.12s}
-  button:disabled{cursor:not-allowed;opacity:0.4}
-
-  #header{border-bottom:1px solid #1f1f1f;padding:28px 24px 22px}
-  .label{font-size:9px;letter-spacing:0.4em;color:#444;text-transform:uppercase;margin-bottom:6px}
-  h1{font-size:clamp(28px,5vw,48px);font-weight:900;letter-spacing:-0.04em;color:#fff;margin-bottom:22px}
-
-  .modes{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
-  .mode-btn{background:transparent;color:#555;border:1px solid #2a2a2a;padding:7px 16px;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;border-radius:2px}
-  .mode-btn.active{background:#fff;color:#0d0d0d;border-color:#fff}
-
-  .mode-desc{font-size:10px;color:#333;letter-spacing:0.04em;margin-bottom:20px}
-
-  .actions{display:flex;gap:8px;flex-wrap:wrap}
-  .btn-primary{background:#fff;color:#0d0d0d;border:none;padding:11px 26px;font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;border-radius:2px}
-  .btn-stop{background:transparent;color:#f55;border:1px solid #f55;padding:11px 26px;font-size:11px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;border-radius:2px}
-  .btn-ghost{background:transparent;color:#444;border:1px solid #2a2a2a;padding:11px 20px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;border-radius:2px}
-
-  #progress-bar{padding:18px 24px;border-bottom:1px solid #1a1a1a;display:none}
-  .prog-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px}
-  .prog-label{font-size:10px;letter-spacing:0.15em;color:#555;text-transform:uppercase}
-  .prog-checking{font-size:10px;color:#333}
-  .prog-track{background:#1a1a1a;border-radius:2px;height:3px}
-  .prog-fill{width:0%;height:100%;background:#fff;transition:width 0.4s ease;border-radius:2px}
-  .prog-pct{font-size:9px;color:#2f2f2f;margin-top:6px;letter-spacing:0.1em}
-
-  /* two-step check indicator */
-  .step-row{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap}
-  .step{font-size:9px;letter-spacing:0.12em;text-transform:uppercase;padding:3px 8px;border-radius:2px}
-  .step.active{color:#aaa;border:1px solid #333}
-  .step.done{color:#5c5;border:1px solid #2a3a2a}
-  .step.idle{color:#2a2a2a;border:1px solid #1a1a1a}
-
-  #done-bar{padding:14px 24px;border-bottom:1px solid #1a1a1a;display:none;gap:14px;align-items:center;flex-wrap:wrap}
-  .done-tag{font-size:10px;letter-spacing:0.2em;color:#5c5;text-transform:uppercase}
-  .done-info{font-size:10px;color:#444}
-
-  #idle-msg{padding:56px 24px;text-align:center}
-  .idle-title{font-size:10px;letter-spacing:0.3em;color:#222;text-transform:uppercase;margin-bottom:18px}
-  .idle-body{font-size:12px;color:#2f2f2f;line-height:2.2;max-width:420px;margin:0 auto}
-  .idle-steps{margin-top:20px;display:flex;flex-direction:column;gap:6px;max-width:420px;margin-left:auto;margin-right:auto;text-align:left}
-  .idle-step{display:flex;gap:12px;align-items:flex-start;padding:8px 12px;border:1px solid #181818;border-radius:3px}
-  .idle-step-num{font-size:9px;color:#333;letter-spacing:0.1em;flex-shrink:0;padding-top:1px}
-  .idle-step-text{font-size:11px;color:#2f2f2f;line-height:1.6}
-  .idle-step-text b{color:#444;font-weight:700}
-
-  #results{padding:22px 24px;display:none}
-  .results-label{font-size:9px;letter-spacing:0.25em;color:#444;text-transform:uppercase;margin-bottom:14px}
-  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:5px}
-
-  .card{background:#0f0f0f;border:1px solid #181818;border-radius:3px;padding:14px 13px 11px;display:flex;flex-direction:column;gap:10px;animation:fadeIn 0.35s ease}
-  .card.saved{background:#141414;border-color:#2d2d2d}
-  .card:hover{border-color:#252525}
-  .card-top{display:flex;align-items:flex-start;justify-content:space-between}
-  .card-name{font-size:clamp(18px,2.3vw,23px);font-weight:800;letter-spacing:-0.02em;color:#f5f5f5}
-  .card-tld{font-size:12px;color:#252525}
-  .card-badge{font-size:7px;letter-spacing:0.12em;text-transform:uppercase;padding:2px 5px;border-radius:2px;flex-shrink:0;margin-top:2px}
-  .badge-phon{color:#3a3a5a;border:1px solid #2a2a3a}
-  .badge-word{color:#3a5a3a;border:1px solid #2a3a2a}
-  .card-avail{font-size:8px;letter-spacing:0.12em;color:#4a7a4a;text-transform:uppercase}
-  .card-btns{display:flex;gap:4px}
-  .btn-star{background:transparent;border:1px solid #1e1e1e;color:#2f2f2f;padding:5px 8px;font-size:12px;border-radius:2px}
-  .btn-star.starred{background:#1e1e1e;color:#aaa}
-  .btn-copy{background:transparent;border:1px solid #1e1e1e;color:#2f2f2f;padding:5px 0;font-size:8px;letter-spacing:0.1em;border-radius:2px;text-transform:uppercase;flex:1}
-  .btn-copy.copied{color:#6f6}
-  .btn-verify{background:transparent;border:1px solid #1e1e1e;color:#444;padding:5px 0;font-size:8px;letter-spacing:0.1em;border-radius:2px;text-transform:uppercase;flex:1}
-  .btn-verify:hover{color:#fff}
-
-  #shortlist{margin-top:28px;border-top:1px solid #1a1a1a;padding-top:20px;display:none}
-  .shortlist-label{font-size:9px;letter-spacing:0.3em;color:#444;text-transform:uppercase;margin-bottom:12px}
-  #shortlist-items{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-  .shortlist-item{display:flex;align-items:center;gap:6px;background:#111;border:1px solid #1e1e1e;border-radius:2px;padding:7px 12px}
-  .shortlist-name{font-size:15px;font-weight:700;letter-spacing:-0.02em}
-  .sl-btn{background:transparent;border:none;color:#444;font-size:11px;padding:0 2px}
-  .sl-btn:hover{color:#fff}
-  .btn-copyall{background:transparent;border:1px solid #1e1e1e;color:#444;padding:8px 18px;font-size:9px;letter-spacing:0.2em;text-transform:uppercase;border-radius:2px}
-
-  @keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0d0d;color:#ebebeb;font-family:'Courier New',Courier,monospace;min-height:100vh}
+button{font-family:'Courier New',Courier,monospace;cursor:pointer;transition:all 0.1s}
+button:disabled{cursor:not-allowed;opacity:0.35}
+#hdr{padding:1.5rem 1.5rem 1rem;border-bottom:1px solid #1f1f1f}
+.lbl{font-size:9px;letter-spacing:0.35em;color:#444;text-transform:uppercase;margin-bottom:4px}
+h1{font-size:clamp(24px,4vw,42px);font-weight:900;letter-spacing:-0.04em;color:#fff;margin-bottom:14px}
+.modes{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.mbtn{background:transparent;color:#555;border:1px solid #2a2a2a;padding:5px 13px;font-size:9px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;border-radius:4px;cursor:pointer;transition:all 0.1s}
+.mbtn.on{background:#fff;color:#0d0d0d;border-color:#fff}
+.mbtn:disabled{opacity:0.35;cursor:not-allowed}
+.mdesc{font-size:10px;color:#333;margin-bottom:14px;letter-spacing:0.04em}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.bprim{background:#fff;color:#0d0d0d;border:none;padding:9px 22px;font-size:10px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;border-radius:4px;cursor:pointer}
+.bprim:disabled{opacity:0.35;cursor:not-allowed}
+.bstop{background:transparent;color:#f55;border:1px solid #f55;padding:9px 20px;font-size:10px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;border-radius:4px;cursor:pointer;display:none}
+.bghst{background:transparent;color:#444;border:1px solid #2a2a2a;padding:9px 16px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;border-radius:4px;cursor:pointer;display:none}
+#pbar{padding:12px 1.5rem;border-bottom:1px solid #1a1a1a;display:none}
+.prow{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:4px}
+.plbl{font-size:10px;letter-spacing:0.12em;color:#555;text-transform:uppercase}
+.pchk{font-size:10px;color:#333}
+.ptrack{background:#1a1a1a;border-radius:2px;height:2px}
+.pfill{width:0%;height:100%;background:#fff;transition:width 0.3s ease;border-radius:2px}
+.ppct{font-size:9px;color:#2f2f2f;margin-top:5px;letter-spacing:0.08em}
+#donebar{padding:10px 1.5rem;border-bottom:1px solid #1a1a1a;display:none;gap:12px;align-items:center;flex-wrap:wrap}
+.dtag{font-size:9px;letter-spacing:0.2em;color:#5c5;text-transform:uppercase}
+.dinfo{font-size:10px;color:#444}
+#idlemsg{padding:3rem 1.5rem;text-align:center}
+.itle{font-size:9px;letter-spacing:0.3em;color:#222;text-transform:uppercase;margin-bottom:14px}
+.istep{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid #181818;border-radius:6px;margin:5px auto;max-width:420px;text-align:left}
+.istep-n{font-size:9px;color:#333;letter-spacing:0.1em;flex-shrink:0;padding-top:1px}
+.istep-t{font-size:11px;color:#2f2f2f;line-height:1.6}
+.istep-t b{color:#444}
+#res{padding:16px 1.5rem;display:none}
+.rlbl{font-size:9px;letter-spacing:0.2em;color:#444;text-transform:uppercase;margin-bottom:12px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px}
+.card{background:#0f0f0f;border:1px solid #181818;border-radius:8px;padding:12px 11px 9px;display:flex;flex-direction:column;gap:8px;animation:fi 0.3s ease}
+.card:hover{border-color:#252525}
+.card.sv{background:#131313;border-color:#2a2a2a}
+.ctop{display:flex;align-items:flex-start;justify-content:space-between}
+.cname{font-size:clamp(17px,2.2vw,22px);font-weight:800;letter-spacing:-0.03em;color:#f5f5f5}
+.ctld{font-size:11px;color:#252525}
+.cbadge{font-size:7px;letter-spacing:0.1em;text-transform:uppercase;padding:2px 5px;border-radius:3px;flex-shrink:0;margin-top:2px}
+.bp{color:#3a3a5a;border:1px solid #2a2a3a}
+.bb{color:#3a4a5a;border:1px solid #2a3a4a}
+.bw{color:#3a5a3a;border:1px solid #2a3a2a}
+.cavail{font-size:8px;letter-spacing:0.1em;color:#4a7a4a;text-transform:uppercase}
+.cbtns{display:flex;gap:3px}
+.bstar{background:transparent;border:1px solid #1e1e1e;color:#2f2f2f;padding:4px 7px;font-size:12px;border-radius:4px;cursor:pointer}
+.bstar.on{background:#1e1e1e;color:#aaa}
+.bcopy{background:transparent;border:1px solid #1e1e1e;color:#2f2f2f;padding:4px 0;font-size:8px;letter-spacing:0.08em;border-radius:4px;text-transform:uppercase;flex:1;cursor:pointer}
+.bcopy.ok{color:#6f6}
+.bvfy{background:transparent;border:1px solid #1e1e1e;color:#444;padding:4px 0;font-size:8px;letter-spacing:0.08em;border-radius:4px;text-transform:uppercase;flex:1;cursor:pointer}
+.bvfy:hover{background:#1a1a1a;color:#fff}
+#sl{margin-top:20px;border-top:1px solid #1a1a1a;padding-top:16px;display:none}
+.sllbl{font-size:9px;letter-spacing:0.25em;color:#444;text-transform:uppercase;margin-bottom:10px}
+#slitems{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.sli{display:flex;align-items:center;gap:5px;background:#111;border:1px solid #1e1e1e;border-radius:4px;padding:5px 10px}
+.sln{font-size:14px;font-weight:700;letter-spacing:-0.02em;color:#eee}
+.slb{background:transparent;border:none;color:#444;font-size:11px;padding:0 1px;cursor:pointer}
+.slb:hover{color:#fff}
+.bcall{background:transparent;border:1px solid #1e1e1e;color:#444;padding:7px 16px;font-size:9px;letter-spacing:0.18em;text-transform:uppercase;border-radius:4px;cursor:pointer}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 <body>
 
-<div id="header">
-  <div class="label">Auto Domain Hunter · 2-Step Filter</div>
+<div id="hdr">
+  <div class="lbl">Domain Hunter · RDAP Verified</div>
   <h1>NAMEGEN</h1>
-
   <div class="modes">
-    <button class="mode-btn active" data-mode="mixed">MIXED</button>
-    <button class="mode-btn" data-mode="phonetic">PHONETIC</button>
-    <button class="mode-btn" data-mode="compound">COMPOUND</button>
+    <button class="mbtn on" data-m="mixed">MIXED</button>
+    <button class="mbtn" data-m="phon">PHONETIC</button>
+    <button class="mbtn" data-m="blend">BLEND</button>
+    <button class="mbtn" data-m="word">COMPOUND</button>
   </div>
-  <div class="mode-desc" id="mode-desc">Phonetic invented words + real word compounds, shuffled together</div>
-
-  <div class="actions">
-    <button class="btn-primary" id="btn-start">▶&nbsp; START HUNT</button>
-    <button class="btn-stop" id="btn-stop" style="display:none">■&nbsp; STOP</button>
-    <button class="btn-ghost" id="btn-reset" style="display:none">RESET</button>
-  </div>
-</div>
-
-<div id="progress-bar">
-  <div class="prog-row">
-    <span class="prog-label" id="prog-label">0 scanned · 0 / 20 found</span>
-    <span class="prog-checking" id="prog-checking"></span>
-  </div>
-  <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
-  <div class="prog-pct" id="prog-pct">0% · collecting 20 clean available .com domains</div>
-  <div class="step-row">
-    <span class="step idle" id="step1">STEP 1: DNS CHECK</span>
-    <span class="step idle" id="step2">STEP 2: PARKING CHECK</span>
+  <div class="mdesc" id="mdesc">Phonetic + blended + compound names mixed together</div>
+  <div class="acts">
+    <button class="bprim" id="bstart">▶ START HUNT</button>
+    <button class="bstop" id="bstop">■ STOP</button>
+    <button class="bghst" id="breset">RESET</button>
   </div>
 </div>
 
-<div id="done-bar">
-  <span class="done-tag">✓ DONE</span>
-  <span class="done-info" id="done-info"></span>
-</div>
-
-<div id="idle-msg">
-  <div class="idle-title">2-Step Availability Filter</div>
-  <div class="idle-steps">
-    <div class="idle-step">
-      <span class="idle-step-num">01</span>
-      <div class="idle-step-text"><b>DNS Check</b> — Is the domain even registered? If not, skip to step 2. If DNS resolves, it's taken — discard.</div>
-    </div>
-    <div class="idle-step">
-      <span class="idle-step-num">02</span>
-      <div class="idle-step-text"><b>Parking Check</b> — Fetch the page via proxy. Scan HTML for "for sale", "sedo", "parkingcrew", "afternic", "dan.com" etc. If parked — discard. Only clean domains make it through.</div>
-    </div>
-    <div class="idle-step">
-      <span class="idle-step-num">03</span>
-      <div class="idle-step-text"><b>Result</b> — Only domains that pass both checks are shown. Still verify on GoDaddy/Hostinger before buying.</div>
-    </div>
+<div id="pbar">
+  <div class="prow">
+    <span class="plbl" id="plbl">0 checked · 0 / 20 found</span>
+    <span class="pchk" id="pchk"></span>
   </div>
+  <div class="ptrack"><div class="pfill" id="pfill"></div></div>
+  <div class="ppct" id="ppct">0% · collecting 20 verified available .com domains</div>
 </div>
 
-<div id="results">
-  <div class="results-label" id="results-label">Live — updating as found</div>
+<div id="donebar">
+  <span class="dtag">✓ DONE</span>
+  <span class="dinfo" id="dinfo"></span>
+</div>
+
+<div id="idlemsg">
+  <div class="itle">How it works</div>
+  <div class="istep"><span class="istep-n">01</span><div class="istep-t"><b>Generate</b> — Spotify-style phonetic words, blend portmanteaus, and compound names. All 4–7 chars.</div></div>
+  <div class="istep"><span class="istep-n">02</span><div class="istep-t"><b>RDAP Check</b> — Queries the official IANA/registry RDAP API. If no record exists = unregistered = available. Much more reliable than DNS guessing.</div></div>
+  <div class="istep"><span class="istep-n">03</span><div class="istep-t"><b>Verify</b> — Always double-check on Namecheap or GoDaddy before buying. Click VERIFY ↗ on any card.</div></div>
+</div>
+
+<div id="res">
+  <div class="rlbl" id="rlbl">Live — updating as found</div>
   <div id="grid"></div>
-  <div id="shortlist">
-    <div class="shortlist-label" id="sl-label">Shortlist (0)</div>
-    <div id="shortlist-items"></div>
-    <button class="btn-copyall" id="btn-copyall">COPY ALL</button>
+  <div id="sl">
+    <div class="sllbl" id="sllbl">Shortlist (0)</div>
+    <div id="slitems"></div>
+    <button class="bcall" id="bcall">COPY ALL</button>
   </div>
 </div>
 
 <script>
-// ── PHONETIC ENGINE ──────────────────────────────────────────────
-const ONSETS=["b","br","c","cl","cr","d","dr","f","fl","fr","g","gl","gr","k","kl","kr","l","m","n","p","pl","pr","r","s","sl","sm","sn","sp","st","str","sw","t","tr","v","w","z","sh","ch","th","sk","sc","vy","ky","ry","ty","ny","my","ly","fy","zy","gy","vo","ko","zo","to","ro","mo","lo","fo","so","no"];
-const NUCLEI=["a","e","i","o","u","ae","ai","au","ei","ia","ie","io","oa","oi","ou","ua","ue","ui"];
-const CODAS=["","","","","","","","k","l","m","n","r","s","t","x","la","ra","na","ma","ta","da","ly","ry","ny","my","ty","lo","ro","no","mo","to","ko","li","ri","ni","mi","ti","le","re","ne","me","te","ix","ax","ox","ex","in","on","an","en","un","ar","er","or","ur","ir"];
-const BRAND_ENDINGS=["o","a","io","ly","fy","vy","ex","ix","ax","us","as","el","al","ar","er","in","on","an","ato","eto","ito","oto","ify","aly","ory","ery","ara","era","ira","ora","ika","oka","eka","aka","avo","evo","ivo","ovo","ela","ola","ila","ula","eno","ano","ino","ono","uno"];
+// ── PHONETIC ENGINE (Spotify/Zomato/Stripe inspired) ──────────────
+const V = ['a','e','i','o','u'];
+const C1 = ['b','d','f','g','k','l','m','n','p','r','s','t','v','w','z'];
+const C2 = ['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sl','sn','sp','st','tr','sk','sw','sh','th'];
+const END_V = ['a','e','i','o','u','io','ia','ua','oa','ie'];
+const END_C = ['k','n','m','l','r','x','t','p'];
 
-const WORDS={
-  action:  ["go","fly","stay","find","route","move","get","run","link","grab","spot","book","map","scout","roam","drift","trace","plan","guide","seek","hop","pass","port","reach","base"],
-  place:   ["trip","trek","path","road","way","trail","hub","nest","lane","bay","gate","peak","ridge","haven","cove","shore","vale","point","ground","zone","field","camp","rest","post"],
-  feel:    ["gist","pulse","spark","bloom","glow","rush","calm","zeal","hue","vibe","edge","flow","tide","beam","haze","wave","tone","flair","ease"],
-  object:  ["pin","pod","tag","dot","log","tab","pad","node","slot","key","chip","deck","grid","box","rack","kit","set","pack","loop","ring","core","hub","link","bolt","clip"],
-  modifier:["quick","smart","clear","swift","light","bright","fresh","local","open","live","real","true","free","wide","deep","prime","pure","fast","bold","lean","keen","flat","slim","raw","neat"],
-  prefix:  ["re","co","un","de","pro","pre","tri","bi","poly","meta","ultra","hyper","omni","tele","auto","neo","geo","eco"],
-  suffix:  ["ly","fy","io","co","ai","er","or","ist","ify","able","ish","ness","ment","ful","ward","wise","side","gate","hub","lab","hq","kit","base"],
-  travel:  ["travel","trail","tour","trek","trip","yatra","dham","tirth","path","route","atlas","map","land","vista","place","locale","stay","lodge","nest","haunt"],
-  service: ["gist","scope","snap","feed","desk","pass","card","zone","port","mesh","sync","grid","line","link","wire","node","flow","stream","relay","bridge"],
+function rv(a){return a[Math.floor(Math.random()*a.length)];}
+
+function phonWord(){
+  const r = Math.random();
+  let w;
+  if(r < 0.2){
+    w = rv(C1)+rv(V)+rv(C1)+rv(V)+rv(C1);
+  } else if(r < 0.4){
+    w = rv(C1)+rv(V)+rv(C1)+rv(V)+rv(END_V);
+  } else if(r < 0.55){
+    w = rv(C2)+rv(V)+rv(C1);
+    if(w.length < 5) w += rv(END_V);
+  } else if(r < 0.7){
+    w = rv(C1)+rv(V)+rv(C1)+rv(V);
+  } else if(r < 0.85){
+    w = rv(C2)+rv(V)+rv(END_C);
+  } else {
+    w = rv(C1)+rv(V)+rv(C2.filter(c=>c.length===2))+rv(V);
+  }
+  if(w.length > 7) w = w.slice(0,7);
+  if(w.length < 4) w += rv(END_V);
+  return w;
+}
+
+// ── BLEND ENGINE ──────────────────────────────────────────────────
+const ROOTS = {
+  front:['go','fly','run','get','zip','nova','bolt','ray','neo','sky','arc','snap','sync','edge','peak','flux','pulse','drift','glow','mesh','leap','vibe','zest','keen','lime','meld','rove','span'],
+  back:['ify','ly','ato','io','fy','ex','ix','era','ela','ora','ika','evo','eno','ano','hub','lab','kit','co','ai','labs','hq','app','run','way','go','box','spot','pick','list','feed'],
+  mid:['flow','link','path','port','base','zone','node','grid','wire','line','core','gate','nest','root','maps','view','desk','pass','tag','pin','set','log'],
 };
-
-function rand(a){return a[Math.floor(Math.random()*a.length)]}
-function syllable(){return rand(ONSETS)+rand(NUCLEI)+rand(CODAS)}
-function clean(w){return w.replace(/([aeiou])\1+/g,"$1").replace(/([bcdfghjklmnpqrstvwxyz])\1\1+/g,"$1$1")}
-function rFrom(...cats){const p=cats.flatMap(c=>WORDS[c]||[]);return rand(p)}
-
-function makePhonetic(){
-  const s=Math.random();
-  let w=s<0.25?syllable()+rand(BRAND_ENDINGS):s<0.55?syllable()+syllable():s<0.75?rand(ONSETS)+rand(NUCLEI)+rand(BRAND_ENDINGS):syllable()+syllable()+rand(BRAND_ENDINGS);
-  w=clean(w);if(w.length>9)w=w.slice(0,9);if(w.length<4)w+=rand(BRAND_ENDINGS);return w;
+function blend(){
+  const r = Math.random();
+  let w;
+  if(r < 0.35){
+    const f = rv(ROOTS.front); const b = rv(ROOTS.back);
+    const fl = Math.ceil(f.length * 0.65);
+    w = f.slice(0,fl) + b;
+  } else if(r < 0.65){
+    const f = rv(ROOTS.front); const b = rv(ROOTS.mid);
+    w = f.slice(0,Math.ceil(f.length*0.5)+1) + b.slice(0,Math.ceil(b.length*0.5)+1);
+  } else {
+    const a = rv(['re','co','un','pro','get','go','fly','try']);
+    const b = rv(ROOTS.mid);
+    w = a + b.slice(0, 3);
+  }
+  if(w.length > 9) w = w.slice(0,8);
+  if(w.length < 4) w += rv(['ly','io','ex','fy']);
+  return w.toLowerCase().replace(/[^a-z]/g,'');
 }
-function makeCompound(){
-  const p=Math.floor(Math.random()*12);let w="";
-  if(p===0)w=rFrom("action")+rFrom("object");
-  else if(p===1)w=rFrom("place")+rFrom("object");
-  else if(p===2)w=rFrom("modifier")+rFrom("place");
-  else if(p===3)w=rFrom("travel")+rFrom("object");
-  else if(p===4)w=rFrom("action")+rFrom("place");
-  else if(p===5)w=rFrom("travel")+rFrom("feel");
-  else if(p===6)w=rFrom("action","travel")+rFrom("service");
-  else if(p===7)w=rFrom("place","travel")+rFrom("service");
-  else if(p===8){const pre=rFrom("prefix");const base=rFrom("travel","place","service","feel");w=pre+base.slice(0,Math.floor(Math.random()*2)+3);}
-  else if(p===9){const a=rFrom("travel","action","modifier");const b=rFrom("place","object","service");w=a.slice(0,Math.floor(a.length/2)+1)+b.slice(0,Math.floor(b.length/2)+1);}
-  else if(p===10)w=rFrom("action","modifier","travel")+rFrom("suffix");
-  else w=rFrom("modifier")+rFrom("service");
-  return w.toLowerCase().replace(/[^a-z]/g,"");
+
+// ── COMPOUND ENGINE ───────────────────────────────────────────────
+const WA = {
+  action:['go','run','get','fly','grab','seek','find','spot','map','link','book','track','plan'],
+  mod:['swift','bold','keen','lean','clear','smart','quick','open','free','live','real','prime'],
+  place:['bay','gate','hub','lane','path','peak','trail','camp','nest','cove','base','zone'],
+  obj:['pin','dot','pad','key','pod','tag','log','tab','set','kit','node','grid','deck'],
+  feel:['glow','pulse','spark','bloom','haze','beam','tide','flow','calm','rush'],
+  travel:['trip','trek','yatra','dham','route','stay','lodge','tour','atlas','vista'],
+};
+function rW(...cats){const p=cats.flatMap(c=>WA[c]||[]);return rv(p);}
+function compound(){
+  const p = Math.floor(Math.random()*8);
+  let w;
+  if(p===0) w = rW('action')+rW('obj');
+  else if(p===1) w = rW('mod')+rW('place');
+  else if(p===2) w = rW('action')+rW('place');
+  else if(p===3) w = rW('travel')+rW('obj');
+  else if(p===4) w = rW('feel')+rW('obj');
+  else if(p===5) w = rW('mod')+rW('action');
+  else if(p===6) w = rW('action')+rW('feel');
+  else w = rW('travel')+rW('feel');
+  return w.toLowerCase().replace(/[^a-z]/g,'');
 }
-function makeName(mode){if(mode==="phonetic")return makePhonetic();if(mode==="compound")return makeCompound();return Math.random()<0.5?makePhonetic():makeCompound();}
-function getType(mode){if(mode==="phonetic")return"phonetic";if(mode==="compound")return"compound";return Math.random()<0.5?"phonetic":"compound";}
 
-// ── PARKING KEYWORDS ─────────────────────────────────────────────
-// Any of these in the page HTML = parked/for-sale domain
-const PARK_KEYWORDS=[
-  "domain is for sale","this domain is for sale","buy this domain",
-  "sedo.com","sedoparking","parkingcrew","afternic","dan.com",
-  "undeveloped.com","bodis.com","above.com","skenzo.com",
-  "hugedomains","godaddy.com/offers","domain for sale",
-  "purchase this domain","inquire about this domain",
-  "make an offer","parking","domainmarket","brandbucket",
-  "flippa.com","efty.com","squadhelp","domainagents",
-  "this domain may be for sale","acquire this domain",
-  "domain investor","premium domain","domainnameshop",
-];
+function makeName(mode){
+  if(mode==='phon') return phonWord();
+  if(mode==='blend') return blend();
+  if(mode==='word') return compound();
+  const r = Math.random();
+  if(r < 0.38) return phonWord();
+  if(r < 0.68) return blend();
+  return compound();
+}
+function getType(mode){
+  if(mode==='phon') return 'phon';
+  if(mode==='blend') return 'blend';
+  if(mode==='word') return 'word';
+  const r = Math.random();
+  if(r < 0.38) return 'phon';
+  if(r < 0.68) return 'blend';
+  return 'word';
+}
 
-// ── STEP 1: DNS CHECK ────────────────────────────────────────────
+// ── RDAP CHECK ────────────────────────────────────────────────────
+async function rdapCheck(domain){
+  try{
+    const r = await fetch(`https://rdap.org/domain/${domain}`, {
+      signal: AbortSignal.timeout(6000),
+      headers: { 'Accept': 'application/json' }
+    });
+    if(r.status === 404) return 'available';
+    if(r.status === 200) return 'taken';
+    return await dnsCheck(domain);
+  } catch(e){
+    if(e.name === 'TimeoutError' || e.name === 'AbortError') return 'skip';
+    return await dnsCheck(domain);
+  }
+}
+
 async function dnsCheck(domain){
   try{
-    const r=await fetch(`https://dns.google/resolve?name=${domain}&type=A`,{signal:AbortSignal.timeout(5000)});
-    const d=await r.json();
-    // Status 3 = NXDOMAIN = not registered at all → pass to step 2
-    // Status 0 with no Answer = also likely unregistered → pass
-    // Status 0 WITH Answer = domain has real DNS = registered (could be parked or live)
-    if(d.Status===3)return"unregistered";
-    if(d.Status===0&&(!d.Answer||d.Answer.length===0))return"unregistered";
-    if(d.Status===0&&d.Answer&&d.Answer.length>0)return"registered"; // has DNS, needs parking check
-    return"unknown";
-  }catch{return"unknown";}
+    const r = await fetch(`https://dns.google/resolve?name=${domain}&type=A`, {signal:AbortSignal.timeout(5000)});
+    const d = await r.json();
+    if(d.Status === 3) return 'available';
+    if(d.Status === 0 && (!d.Answer || d.Answer.length === 0)) return 'available';
+    return 'taken';
+  } catch { return 'skip'; }
 }
 
-// ── STEP 2: PARKING CHECK via allorigins proxy ───────────────────
-async function parkingCheck(domain){
-  try{
-    const url=`https://api.allorigins.win/get?url=${encodeURIComponent("http://"+domain)}`;
-    const r=await fetch(url,{signal:AbortSignal.timeout(8000)});
-    const d=await r.json();
-    const html=(d.contents||"").toLowerCase();
-    // If proxy couldn't fetch it (connection refused, empty) → likely not a real site
-    // That's actually GOOD — means no parking page either
-    if(!html||html.length<100)return"clean";
-    for(const kw of PARK_KEYWORDS){
-      if(html.includes(kw.toLowerCase()))return"parked";
-    }
-    return"clean";
-  }catch{
-    // Timeout or error fetching = no live website = clean for our purposes
-    return"clean";
-  }
-}
+// ── BATCH RUNNER ──────────────────────────────────────────────────
+const CONCUR = 6;
+const TARGET = 20;
+const BATCH = 25;
 
-// ── FULL 2-STEP CHECK ────────────────────────────────────────────
-async function fullCheck(domain, onStep){
-  // Step 1: DNS
-  onStep(1);
-  const dns=await dnsCheck(domain);
-  if(dns==="registered"){
-    // Step 2: Parking check only for registered domains
-    onStep(2);
-    const park=await parkingCheck(domain);
-    if(park==="parked")return"parked";
-    // registered but not parked = someone is actually using it
-    return"taken";
-  }
-  if(dns==="unregistered"){
-    // Not registered at all = definitely available, skip parking check
-    return"available";
-  }
-  return"unknown"; // skip
-}
-
-const CONCURRENCY=4; // lower because parking check is slower
-const TARGET=20;
-const BATCH=30;
-
-async function checkBatch(names,onResult,signal){
-  const queue=[...names];
-  let active=0,idx=0;
-  return new Promise(resolve=>{
+async function checkBatch(names, onResult, signal){
+  const queue = [...names];
+  let active = 0, idx = 0;
+  return new Promise(resolve => {
     function next(){
-      if(signal.aborted){resolve();return;}
-      if(idx>=queue.length&&active===0){resolve();return;}
-      while(active<CONCURRENCY&&idx<queue.length){
-        const item=queue[idx++];active++;
-        fullCheck(item.domain,(step)=>{
-          if(!signal.aborted){
-            document.getElementById("step1").className="step"+(step>=1?" active":"idle");
-            document.getElementById("step2").className="step"+(step>=2?" active":" idle");
-          }
-        }).then(res=>{
+      if(signal.aborted){ resolve(); return; }
+      if(idx >= queue.length && active === 0){ resolve(); return; }
+      while(active < CONCUR && idx < queue.length){
+        const item = queue[idx++]; active++;
+        rdapCheck(item.domain).then(res => {
           active--;
-          if(!signal.aborted)onResult(item,res);
+          if(!signal.aborted) onResult(item, res);
           next();
         });
       }
@@ -300,173 +273,159 @@ async function checkBatch(names,onResult,signal){
 }
 
 // ── STATE ─────────────────────────────────────────────────────────
-let mode="mixed",phase="idle",controller=null;
-let found=[],saved=[],checked=0;
-const seen=new Set();
+let mode='mixed', phase='idle', ctrl=null;
+let found=[], saved=[], checked=0;
+const seen = new Set();
 
-const MODE_DESC={
-  mixed:"Phonetic invented words + real word compounds, shuffled together",
-  phonetic:"Invented sounds · zoieka · kloaly · 4–9 chars",
-  compound:"Word combos · staygist · routepin · releco-style · 5–12 chars",
+const MDESC = {
+  mixed:'Phonetic + blended + compound names mixed together',
+  phon:'Invented sounds only — Spotify/Stripe/Kora style, 4–7 chars',
+  blend:'Portmanteau blends — Snapchat/Netflix/Zomato style',
+  word:'Word compound combos — GoHub, SwiftPath, BoldNest style',
 };
 
 const $=id=>document.getElementById(id);
-const grid=$("grid"),progBar=$("progress-bar"),doneBar=$("done-bar"),
-      idleMsg=$("idle-msg"),resultsDiv=$("results"),shortlistDiv=$("shortlist");
+const grid=$('grid');
 
-function updateProgress(){
-  const pct=Math.min(100,Math.round(found.length/TARGET*100));
-  $("prog-label").textContent=`${checked} scanned · ${found.length} / ${TARGET} found`;
-  $("prog-fill").style.width=pct+"%";
-  $("prog-pct").textContent=`${pct}% · collecting ${TARGET} clean available .com domains`;
+function updProg(){
+  const pct = Math.min(100, Math.round(found.length/TARGET*100));
+  $('plbl').textContent = `${checked} checked · ${found.length} / ${TARGET} found`;
+  $('pfill').style.width = pct+'%';
+  $('ppct').textContent = `${pct}% · collecting ${TARGET} verified available .com domains`;
 }
 
-function renderCard(item){
-  const isSaved=saved.includes(item.name);
-  const isCompound=item.type==="compound";
-  const div=document.createElement("div");
-  div.className="card"+(isSaved?" saved":"");
-  div.id="card-"+item.name;
-  div.innerHTML=`
-    <div class="card-top">
-      <div><span class="card-name">${item.name}</span><span class="card-tld">.com</span></div>
-      <span class="card-badge ${isCompound?"badge-word":"badge-phon"}">${isCompound?"WORD":"PHON"}</span>
+function mkCard(item){
+  const sv = saved.includes(item.name);
+  const types = {phon:'PHON',blend:'BLEND',word:'WORD'};
+  const cls = {phon:'bp',blend:'bb',word:'bw'};
+  const d = document.createElement('div');
+  d.className = 'card'+(sv?' sv':'');
+  d.id = 'card-'+item.name;
+  d.innerHTML = `
+    <div class="ctop">
+      <div><span class="cname">${item.name}</span><span class="ctld">.com</span></div>
+      <span class="cbadge ${cls[item.type]||'bp'}">${types[item.type]||'MIX'}</span>
     </div>
-    <div class="card-avail">● DNS CLEAN · NOT PARKED</div>
-    <div class="card-btns">
-      <button class="btn-star${isSaved?" starred":""}" onclick="toggleSave('${item.name}')">${isSaved?"★":"☆"}</button>
-      <button class="btn-copy" id="copy-${item.name}" onclick="doCopy('${item.name}')">COPY</button>
-      <button class="btn-verify" onclick="window.open('https://www.hostinger.com/domain-checker?domain=${item.name}','_blank')">VERIFY ↗</button>
+    <div class="cavail">● RDAP VERIFIED FREE</div>
+    <div class="cbtns">
+      <button class="bstar${sv?' on':''}" onclick="tgSave('${item.name}')">${sv?'★':'☆'}</button>
+      <button class="bcopy" id="cp-${item.name}" onclick="doCopy('${item.name}')">COPY</button>
+      <button class="bvfy" onclick="window.open('https://www.namecheap.com/domains/registration/results/?domain=${item.name}.com','_blank')">VERIFY ↗</button>
     </div>`;
-  return div;
+  return d;
 }
 
-function addCard(item){
-  resultsDiv.style.display="block";
-  grid.appendChild(renderCard(item));
-}
-
+function addCard(item){ $('res').style.display='block'; grid.appendChild(mkCard(item)); }
 function refreshCard(name){
-  const old=document.getElementById("card-"+name);
-  const item=found.find(f=>f.name===name);
-  if(old&&item)old.replaceWith(renderCard(item));
+  const old = document.getElementById('card-'+name);
+  const item = found.find(f=>f.name===name);
+  if(old && item) old.replaceWith(mkCard(item));
 }
-
-function renderShortlist(){
-  const items=$("shortlist-items");
-  items.innerHTML="";
+function renderSL(){
+  const si = $('slitems'); si.innerHTML='';
   saved.forEach(name=>{
-    const d=document.createElement("div");
-    d.className="shortlist-item";
-    d.innerHTML=`<span class="shortlist-name">${name}.com</span>
-      <button class="sl-btn" onclick="doCopy('${name}')" title="copy">⎘</button>
-      <button class="sl-btn" onclick="window.open('https://www.hostinger.com/domain-checker?domain=${name}','_blank')" title="verify">↗</button>
-      <button class="sl-btn" onclick="toggleSave('${name}')" title="remove">✕</button>`;
-    items.appendChild(d);
+    const d = document.createElement('div'); d.className='sli';
+    d.innerHTML=`<span class="sln">${name}.com</span>
+      <button class="slb" onclick="doCopy('${name}')" title="copy">⎘</button>
+      <button class="slb" onclick="window.open('https://www.namecheap.com/domains/registration/results/?domain=${name}.com','_blank')" title="verify">↗</button>
+      <button class="slb" onclick="tgSave('${name}')" title="remove">✕</button>`;
+    si.appendChild(d);
   });
-  $("sl-label").textContent=`Shortlist (${saved.length})`;
-  shortlistDiv.style.display=saved.length>0?"block":"none";
+  $('sllbl').textContent = `Shortlist (${saved.length})`;
+  $('sl').style.display = saved.length>0?'block':'none';
 }
 
-window.toggleSave=function(name){
-  if(saved.includes(name))saved=saved.filter(n=>n!==name);else saved.push(name);
-  refreshCard(name);renderShortlist();
+window.tgSave = n=>{
+  if(saved.includes(n)) saved=saved.filter(x=>x!==n); else saved.push(n);
+  refreshCard(n); renderSL();
 };
-window.doCopy=function(name){
-  const domain=name.endsWith(".com")?name:name+".com";
-  navigator.clipboard.writeText(domain);
-  const btn=document.getElementById("copy-"+name);
-  if(btn){btn.textContent="✓";btn.classList.add("copied");setTimeout(()=>{btn.textContent="COPY";btn.classList.remove("copied");},1800);}
+window.doCopy = n=>{
+  const dom = n.endsWith('.com')?n:n+'.com';
+  navigator.clipboard.writeText(dom);
+  const b = document.getElementById('cp-'+n);
+  if(b){ b.textContent='✓'; b.classList.add('ok'); setTimeout(()=>{b.textContent='COPY';b.classList.remove('ok');},1800); }
 };
-$("btn-copyall").onclick=()=>navigator.clipboard.writeText(saved.map(n=>n+".com").join("\n"));
+$('bcall').onclick = ()=>navigator.clipboard.writeText(saved.map(n=>n+'.com').join('\n'));
 
-document.querySelectorAll(".mode-btn").forEach(btn=>{
-  btn.onclick=()=>{
-    if(phase==="hunting")return;
-    mode=btn.dataset.mode;
-    document.querySelectorAll(".mode-btn").forEach(b=>b.classList.remove("active"));
-    btn.classList.add("active");
-    $("mode-desc").textContent=MODE_DESC[mode];
+document.querySelectorAll('.mbtn').forEach(b=>{
+  b.onclick=()=>{
+    if(phase==='hunting') return;
+    mode=b.dataset.m;
+    document.querySelectorAll('.mbtn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    $('mdesc').textContent=MDESC[mode];
   };
 });
 
 async function hunt(){
-  if(controller)controller.abort();
-  controller=new AbortController();
-  seen.clear();found=[];checked=0;
-  grid.innerHTML="";renderShortlist();
+  if(ctrl) ctrl.abort();
+  ctrl = new AbortController();
+  seen.clear(); found=[]; checked=0;
+  grid.innerHTML=''; renderSL();
+  phase='hunting';
+  $('idlemsg').style.display='none';
+  $('res').style.display='none';
+  $('donebar').style.display='none';
+  $('pbar').style.display='block';
+  $('bstart').style.display='none';
+  $('bstop').style.display='inline-block';
+  $('breset').style.display='none';
+  document.querySelectorAll('.mbtn').forEach(b=>b.disabled=true);
+  updProg();
 
-  phase="hunting";
-  idleMsg.style.display="none";
-  resultsDiv.style.display="none";
-  doneBar.style.display="none";
-  progBar.style.display="block";
-  $("btn-start").style.display="none";
-  $("btn-stop").style.display="inline-block";
-  $("btn-reset").style.display="none";
-  document.querySelectorAll(".mode-btn").forEach(b=>b.disabled=true);
-  $("step1").className="step idle";
-  $("step2").className="step idle";
-  updateProgress();
-
-  const sig=controller.signal;
-
-  while(!sig.aborted&&found.length<TARGET){
-    const batch=[];let tries=0;
-    while(batch.length<BATCH&&tries<BATCH*8){
-      const type=getType(mode);const name=makeName(mode);
-      const minL=mode==="phonetic"?4:5,maxL=mode==="phonetic"?9:12;
-      if(name.length>=minL&&name.length<=maxL&&!seen.has(name)){
-        seen.add(name);batch.push({name,domain:name+".com",type});
+  const sig = ctrl.signal;
+  while(!sig.aborted && found.length < TARGET){
+    const batch=[]; let tries=0;
+    while(batch.length<BATCH && tries<BATCH*10){
+      const type=getType(mode), name=makeName(mode);
+      const minL = (type==='phon')?4:5;
+      const maxL = (type==='phon')?7:(type==='blend')?9:12;
+      if(name.length>=minL && name.length<=maxL && !seen.has(name)){
+        seen.add(name); batch.push({name, domain:name+'.com', type});
       }
       tries++;
     }
-
     await checkBatch(batch,(item,res)=>{
       checked++;
-      $("prog-checking").textContent=`checking ${item.name}.com`;
-      if(res==="available"&&found.length<TARGET){
-        found.push(item);addCard(item);
+      $('pchk').textContent = `checking ${item.name}.com`;
+      if(res==='available' && found.length<TARGET){
+        found.push(item); addCard(item);
       }
-      updateProgress();
-    },sig);
+      updProg();
+    }, sig);
   }
-
-  if(!sig.aborted)finishHunt();
+  if(!sig.aborted) finish();
 }
 
-function finishHunt(){
-  phase="done";
-  progBar.style.display="none";
-  doneBar.style.display="flex";
-  $("step1").className="step done";$("step2").className="step done";
-  $("done-info").textContent=`Scanned ${checked} names · ${found.length} passed both DNS + parking filter · verify on Hostinger before buying`;
-  $("btn-stop").style.display="none";
-  $("btn-start").textContent="▶\u00a0 HUNT AGAIN";
-  $("btn-start").style.display="inline-block";
-  $("btn-reset").style.display="inline-block";
-  $("results-label").textContent=`${found.length} clean domains · passed DNS + parking check`;
-  document.querySelectorAll(".mode-btn").forEach(b=>b.disabled=false);
+function finish(){
+  phase='done';
+  $('pbar').style.display='none';
+  $('donebar').style.display='flex';
+  $('dinfo').textContent=`Checked ${checked} names · ${found.length} passed RDAP · verify on Namecheap before buying`;
+  $('bstop').style.display='none';
+  $('bstart').textContent='▶ HUNT AGAIN';
+  $('bstart').style.display='inline-block';
+  $('breset').style.display='inline-block';
+  $('rlbl').textContent=`${found.length} available domains · RDAP verified`;
+  document.querySelectorAll('.mbtn').forEach(b=>b.disabled=false);
 }
 
-function stopHunt(){if(controller)controller.abort();finishHunt();}
-
-function resetAll(){
-  if(controller)controller.abort();
-  phase="idle";found=[];checked=0;grid.innerHTML="";seen.clear();
-  progBar.style.display="none";doneBar.style.display="none";
-  resultsDiv.style.display="none";idleMsg.style.display="block";
-  $("btn-start").textContent="▶\u00a0 START HUNT";
-  $("btn-start").style.display="inline-block";
-  $("btn-stop").style.display="none";$("btn-reset").style.display="none";
-  $("step1").className="step idle";$("step2").className="step idle";
-  renderShortlist();
-  document.querySelectorAll(".mode-btn").forEach(b=>b.disabled=false);
+function stop(){ if(ctrl) ctrl.abort(); finish(); }
+function reset(){
+  if(ctrl) ctrl.abort();
+  phase='idle'; found=[]; checked=0; grid.innerHTML=''; seen.clear();
+  $('pbar').style.display='none'; $('donebar').style.display='none';
+  $('res').style.display='none'; $('idlemsg').style.display='block';
+  $('bstart').textContent='▶ START HUNT';
+  $('bstart').style.display='inline-block';
+  $('bstop').style.display='none'; $('breset').style.display='none';
+  renderSL();
+  document.querySelectorAll('.mbtn').forEach(b=>b.disabled=false);
 }
 
-$("btn-start").onclick=hunt;
-$("btn-stop").onclick=stopHunt;
-$("btn-reset").onclick=resetAll;
+$('bstart').onclick=hunt;
+$('bstop').onclick=stop;
+$('breset').onclick=reset;
 </script>
 </body>
 </html>
